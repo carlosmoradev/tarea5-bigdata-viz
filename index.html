@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+		<title>Visualización de VPC Flow Logs con Power BI</title>
+		<!-- Reveal.js & Theme -->
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reset.css">
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.css">
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/theme/dracula.css" id="theme">
+		<!-- FontAwesome -->
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+		<style>
+			/* Anti-Overflow Scaling */
+			.reveal { font-size: 32px; }
+			.reveal h1 { font-size: 1.8em; font-weight: bold; margin-bottom: 10px; }
+			.reveal h2 { font-size: 1.3em; border-bottom: 2px solid #6272a4; padding-bottom: 5px; margin-bottom: 15px; }
+			.reveal h3 { text-transform: none; color: #f8f8f2; font-size: 1.1em; margin-bottom: 5px; }
+			.reveal .highlight { color: #bd93f9; font-weight: bold; }
+			.reveal p { font-size: 0.75em; margin-bottom: 10px; line-height: 1.3; }
+
+			/* Layouts */
+			.flex-row { display: flex; justify-content: space-between; gap: 15px; align-items: stretch; margin-top: 10px; }
+			.grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+			.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 10px; }
+
+			/* Cards */
+			.card { background: #282a36; border-radius: 8px; padding: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); text-align: left; flex: 1; border-top: 3px solid #6272a4; }
+			.card.danger { border-top-color: #ff5555; }
+			.card.success { border-top-color: #50fa7b; }
+			.card.warning { border-top-color: #ffb86c; }
+			.card.info { border-top-color: #8be9fd; }
+
+			.card h4 { margin-top: 0; margin-bottom: 8px; font-size: 0.9em; display: flex; align-items: center; gap: 8px; }
+			.card p { font-size: 0.65em; line-height: 1.3; margin-bottom: 0; color: #f8f8f2; }
+			.card ul { margin-top: 5px; padding-left: 15px; font-size: 0.65em; }
+			.card li { margin-bottom: 5px; }
+
+			/* Helpers */
+			.reveal section { text-align: center; }
+			.reveal section.left-align { text-align: left; }
+			.badge { background: #6272a4; padding: 2px 6px; border-radius: 3px; font-size: 0.55em; margin-left: 8px; vertical-align: middle; }
+
+			/* Screenshots */
+			.reveal img.shot { display: block; margin: 8px auto 0; max-width: 100%; max-height: 330px; width: auto; border-radius: 6px; border: 2px solid #6272a4; background: #fff; box-shadow: none; }
+			.reveal img.shot.tall { max-height: 400px; }
+			.reveal img.shot.small { max-height: 250px; }
+			.shots-row { display: flex; gap: 12px; align-items: flex-start; justify-content: center; margin-top: 8px; }
+			.shots-row figure { margin: 0; flex: 1; }
+			.shots-row img.shot { max-height: 250px; margin-top: 0; }
+			.shots-row figcaption { font-size: 0.5em; color: #bd93f9; margin-top: 4px; }
+			.insight { background: #282a36; border-left: 4px solid #50fa7b; padding: 8px 14px; margin-top: 10px; text-align: left; border-radius: 4px; }
+			.insight p { margin: 0; font-size: 0.62em; }
+			.source { font-size: 0.45em; color: #6272a4; margin-top: 6px; }
+			.q { color: #8be9fd; font-weight: bold; }
+		</style>
+	</head>
+	<body>
+		<div class="reveal">
+			<div class="slides">
+
+				<!-- 1. Title -->
+				<section>
+					<i class="fa-solid fa-chart-line" style="font-size: 3em; color: #bd93f9; margin-bottom: 10px;"></i>
+					<h1>Visualización de VPC Flow Logs</h1>
+					<h3>Costo, patrones y seguridad con <span class="highlight">Power BI</span></h3>
+					<p style="margin-top: 30px; color: #6272a4; font-size: 0.6em;">Big Data (202016911) · Tarea 5 · UNAD · Carlos Mora · Diciembre 2026</p>
+				</section>
+
+				<!-- 2. Dataset and objective -->
+				<section>
+					<h2>El conjunto de datos y el objetivo</h2>
+					<div class="grid-2x2">
+						<div class="card info fragment">
+							<h4><i class="fa-solid fa-database"></i> Datos</h4>
+							<p>1.000.000 de registros con el esquema de AWS VPC Flow Logs v2 (15 columnas), de una arquitectura de microservicios durante octubre de 2026.</p>
+						</div>
+						<div class="card warning fragment">
+							<h4><i class="fa-solid fa-flask"></i> Origen sintético</h4>
+							<p>Generados con un script reproducible (semilla fija) que incluye ciclo diario y semanal, crecimiento, ventana batch nocturna, un pico de egreso y una campaña de escaneo.</p>
+						</div>
+						<div class="card success fragment">
+							<h4><i class="fa-solid fa-bullseye"></i> Objetivo</h4>
+							<p>Identificar patrones de uso, costo y seguridad del tráfico de red para apoyar decisiones de optimización de costos (FinOps) y de endurecimiento de seguridad.</p>
+						</div>
+						<div class="card fragment">
+							<h4><i class="fa-solid fa-screwdriver-wrench"></i> Herramienta</h4>
+							<p>Power BI Desktop: modelo en Power Query, medidas en DAX y 5 páginas de tablero con un tema de colores apto para daltonismo.</p>
+						</div>
+					</div>
+				</section>
+
+				<!-- 3. Questions -->
+				<section>
+					<h2>Seis preguntas que responde el tablero</h2>
+					<div class="grid-2x2">
+						<div class="card info fragment"><p><span class="q">P1</span> ¿Qué servicios generan más egreso hacia internet y cuánto cuesta en el NAT Gateway?</p></div>
+						<div class="card info fragment"><p><span class="q">P2</span> ¿Cómo se distribuye el tráfico transaccional por hora y día de la semana?</p></div>
+						<div class="card info fragment"><p><span class="q">P3</span> ¿Cuál es la tendencia del tráfico y del egreso durante el mes?</p></div>
+						<div class="card info fragment"><p><span class="q">P4</span> ¿Qué días presentan anomalías en el egreso y qué servicio las origina?</p></div>
+						<div class="card info fragment"><p><span class="q">P5</span> ¿Qué proporción del tráfico se rechaza, desde dónde, hacia qué puertos y cuándo?</p></div>
+						<div class="card info fragment"><p><span class="q">P6</span> ¿Cuánto pesan los procesos batch frente al transaccional y en qué horario corren?</p></div>
+					</div>
+				</section>
+
+				<!-- 4. Overview numbers -->
+				<section>
+					<h2>Panorama del mes</h2>
+					<img class="shot small" src="img/resumen_tarjetas.png" alt="Tarjetas del tablero: 1.000.000 de flujos, 285,41 dólares de costo NAT, 6342,4 GB de egreso y 4,5 % de rechazo">
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> Cuatro números resumen el mes: <strong>1.000.000</strong> de flujos, <strong>6.342 GB</strong> de egreso, <strong>$285,41</strong> de costo NAT estimado y <strong>4,5 %</strong> de tráfico rechazado.</p></div>
+				</section>
+
+				<!-- 5. P1 -->
+				<section>
+					<h2><span class="q">P1</span> Quién genera el egreso</h2>
+					<img class="shot tall" src="img/costos_egreso.png" alt="Barras de egreso en GB por servicio">
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> <strong>ETL-Data-Sync-Agent</strong> genera 3.117 GB, casi la mitad del egreso. Con Analytics-Spark-Worker-01 y Storage-Backup-Sync-Agent suman más del 95 % de los 6.342 GB.</p></div>
+					<p class="source">Costo NAT estimado: $285,41 sobre el total de egreso.</p>
+				</section>
+
+				<!-- 6. P1 + P6 distribution -->
+				<section>
+					<h2><span class="q">P1</span> y <span class="q">P6</span> Pocos flujos, casi todos los bytes</h2>
+					<img class="shot small" src="img/costos_clase.png" alt="Participación en flujos y bytes por clase de flujo y por tipo de tráfico">
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> El <strong>0,6 %</strong> de los flujos (transferencias de 100 MB o más) mueve el <strong>88,8 %</strong> de los bytes. El tráfico batch es el 22 % de los flujos pero mueve el <strong>92,3 %</strong> de los bytes.</p></div>
+				</section>
+
+				<!-- 7. P2 -->
+				<section>
+					<h2><span class="q">P2</span> Cuándo hay más tráfico transaccional</h2>
+					<img class="shot tall" src="img/patrones_matriz.png" alt="Mapa de calor de flujos transaccionales por día de la semana y hora">
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> Los picos están a las <strong>10:00 y 14:00</strong>, y de 02:00 a 04:00 hay unas <strong>7 veces menos</strong> flujos. Los fines de semana tienen cerca del 44 % del tráfico de un día hábil.</p></div>
+				</section>
+
+				<!-- 8. P6 -->
+				<section>
+					<h2><span class="q">P6</span> Cuándo corre el batch</h2>
+					<img class="shot tall" src="img/patrones_areas.png" alt="Áreas apiladas de flujos por hora para batch y transaccional">
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> El batch corre de madrugada: el <strong>85,9 %</strong> de sus flujos ocurre entre las 00:00 y las 07:00, mientras que el transaccional sigue el horario laboral.</p></div>
+				</section>
+
+				<!-- 9. P3 -->
+				<section>
+					<h2><span class="q">P3</span> Tendencia del mes</h2>
+					<div class="shots-row">
+						<figure><img class="shot" src="img/tend_trafico.png" alt="Flujos diarios con línea de tendencia"><figcaption>Flujos por día</figcaption></figure>
+						<figure><img class="shot" src="img/tend_egreso.png" alt="Egreso diario en GB con línea de tendencia"><figcaption>Egreso por día (GB)</figcaption></figure>
+					</div>
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> El tráfico diario promedio crece un <strong>16 %</strong> entre la primera y la última semana, y el egreso diario crece un <strong>41 %</strong>. El egreso crece más rápido que el tráfico, es decir, el costo sube más que el uso.</p></div>
+				</section>
+
+				<!-- 10. P4 -->
+				<section>
+					<h2><span class="q">P4</span> La anomalía de egreso</h2>
+					<img class="shot tall" src="img/tend_anomalias.png" alt="Barras apiladas de egreso diario por servicio">
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> Entre el <strong>19 y el 21 de octubre</strong> el egreso se dispara hasta cerca de 395 GB en un día, y el responsable es <strong>ETL-Data-Sync-Agent</strong>.</p></div>
+				</section>
+
+				<!-- 11. P5 part 1 -->
+				<section>
+					<h2><span class="q">P5</span> Qué se rechaza y desde dónde</h2>
+					<div class="shots-row">
+						<figure><img class="shot" src="img/seg_puertos.png" alt="Rechazos por puerto de servicio"><figcaption>Rechazos por puerto</figcaption></figure>
+						<figure><img class="shot" src="img/seg_ips.png" alt="Rechazos por dirección IP de origen"><figcaption>Rechazos por IP de origen</figcaption></figure>
+					</div>
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> Se rechaza el <strong>4,5 %</strong> del tráfico. <strong>SSH (22) y RDP (3389)</strong> concentran dos tercios, y seis IPs externas originan todos los rechazos, sin una dominante.</p></div>
+				</section>
+
+				<!-- 12. P5 part 2 -->
+				<section>
+					<h2><span class="q">P5</span> Cuándo se rechaza</h2>
+					<img class="shot tall" src="img/seg_pico.png" alt="Rechazos por hora a lo largo del mes con un pico aislado">
+					<div class="insight fragment"><p><i class="fa-solid fa-circle-info"></i> Los rechazos se disparan la <strong>noche del 9 al 10 de octubre</strong> (con un máximo de 1.643 rechazos). El patrón es el de un escaneo de puertos de administración.</p></div>
+				</section>
+
+				<!-- 13. Big Data trends -->
+				<section>
+					<h2>Qué nos dice esto sobre las tendencias en Big Data</h2>
+					<div class="grid-2x2">
+						<div class="card info fragment">
+							<h4><i class="fa-solid fa-scale-balanced"></i> Pocos eventos pesan mucho</h4>
+							<p>El 0,6 % de los flujos mueve el 88,8 % de los bytes. Con volúmenes grandes, el análisis útil está en la cola, no en el promedio.</p>
+						</div>
+						<div class="card warning fragment">
+							<h4><i class="fa-solid fa-coins"></i> Datos y costo en la nube</h4>
+							<p>El egreso crece más rápido que el tráfico. Analizar telemetría de red es una práctica de FinOps.</p>
+						</div>
+						<div class="card danger fragment">
+							<h4><i class="fa-solid fa-shield-halved"></i> Seguridad basada en datos</h4>
+							<p>Un escaneo se ve como un pico aislado en los rechazos. Los logs a gran escala son una fuente de detección.</p>
+						</div>
+						<div class="card success fragment">
+							<h4><i class="fa-solid fa-chart-pie"></i> Visualización como puente</h4>
+							<p>Un tablero con títulos que dicen la conclusión permite decidir sin leer millones de filas.</p>
+						</div>
+					</div>
+				</section>
+
+				<!-- 14. Conclusions -->
+				<section class="left-align">
+					<h2>Conclusiones</h2>
+					<ul style="font-size: 0.7em;">
+						<li class="fragment"><strong>Costo:</strong> tres servicios de carga batch concentran más del 95 % del egreso y el ETL explica casi la mitad.</li>
+						<li class="fragment"><strong>Patrón:</strong> el tráfico transaccional sigue el horario laboral y el batch corre de madrugada, como se diseñó.</li>
+						<li class="fragment"><strong>Anomalía:</strong> el pico del 19 al 21 de octubre tiene un único origen y es accionable.</li>
+						<li class="fragment"><strong>Seguridad:</strong> el 4,5 % rechazado apunta a SSH y RDP, con un escaneo puntual el 9 y 10 de octubre.</li>
+						<li class="fragment"><strong>Límite:</strong> los datos son sintéticos. Las cifras ilustran la técnica y no describen una cuenta real.</li>
+					</ul>
+				</section>
+
+				<!-- 15. References -->
+				<section class="left-align">
+					<h2>Referencia</h2>
+					<p style="font-size: 0.6em;">Contreras García, J. M., &amp; Cabrera Lozano, R. (2024). Visualización de datos con Power BI: Data Visualization with Power BI. <em>Epsilon: Revista de la Sociedad Andaluza de Educación Matemática</em>.</p>
+					<p style="font-size: 0.6em;">Amazon Web Services. (s. f.). <em>Logs de flujo de VPC</em>. Documentación de Amazon VPC.</p>
+					<p style="margin-top: 40px; text-align: center; color: #6272a4; font-size: 0.6em;">Gracias</p>
+				</section>
+
+			</div>
+		</div>
+
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.js"></script>
+		<script>
+			Reveal.initialize({
+				hash: true,
+				transition: 'slide',
+				slideNumber: 'c/t',
+				width: 1024,
+				height: 700,
+				margin: 0.04,
+				minScale: 0.2,
+				maxScale: 2.0
+			});
+		</script>
+	</body>
+</html>
